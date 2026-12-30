@@ -1,0 +1,4 @@
+<resources><style name="Picker" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">#131313</item><item name="android:colorAccent">#ff625d</item>
+    <item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item>
+</style></resources>
