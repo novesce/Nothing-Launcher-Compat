@@ -380,6 +380,35 @@ edit(ac, re.compile(r'(?m)^(    invoke-static .*->makeClipRevealAnimation[^\n]+\
 edit('com.android.launcher3.Launcher',
      re.compile(r'(?m)^(\.method protected on(?:Resume|Stop)\(\)V\n    \.registers 4\n)'),
      r'\1    invoke-static {p0}, Llocal/port/motion/IconLaunch;->clear(Landroid/app/Activity;)V\n', 2)
+# A foreign Recents host may interrupt its spring without releasing the icon
+# surface. Keep the workspace icon painted and pass only its bounds. The
+# contract accepts a null SurfaceControl, so no finish message is needed.
+method('com.android.launcher3.views.FloatingSurfaceView',
+       'show(Lcom/android/launcher3/Launcher;Lcom/android/launcher3/GestureNavContract;)V',
+       '''new-instance v0, Landroid/graphics/RectF;
+    invoke-direct {v0}, Landroid/graphics/RectF;-><init>()V
+    iget-object v1, p1, Lcom/android/launcher3/GestureNavContract;->stableViewInfo:Lcom/android/launcher3/util/StableViewInfo;
+    iget-object v2, p1, Lcom/android/launcher3/GestureNavContract;->componentName:Landroid/content/ComponentName;
+    invoke-virtual {v2}, Landroid/content/ComponentName;->getPackageName()Ljava/lang/String;
+    move-result-object v2
+    iget-object v3, p1, Lcom/android/launcher3/GestureNavContract;->user:Landroid/os/UserHandle;
+    invoke-virtual {p0, v1, v2, v3}, Lcom/android/launcher3/Launcher;->getFirstHomeElementForAppClose(Lcom/android/launcher3/util/StableViewInfo;Ljava/lang/String;Landroid/os/UserHandle;)Landroid/view/View;
+    move-result-object v1
+    if-eqz v1, :send_position
+    invoke-virtual {v1}, Landroid/view/View;->isAttachedToWindow()Z
+    move-result v2
+    if-eqz v2, :send_position
+    invoke-virtual {v1}, Landroid/view/View;->isLaidOut()Z
+    move-result v2
+    if-eqz v2, :send_position
+    new-instance v3, Landroid/graphics/Rect;
+    invoke-direct {v3}, Landroid/graphics/Rect;-><init>()V
+    const/4 v2, 0x0
+    invoke-static {p0, v1, v2, v0, v3}, Lcom/android/launcher3/views/FloatingIconView;->getLocationBoundsForView(Lcom/android/launcher3/Launcher;Landroid/view/View;ZLandroid/graphics/RectF;Landroid/graphics/Rect;)V
+    :send_position
+    const/4 v2, 0x0
+    invoke-virtual {p1, v0, p0, v2}, Lcom/android/launcher3/GestureNavContract;->sendEndPosition(Landroid/graphics/RectF;Lcom/android/launcher3/views/ActivityContext;Landroid/view/SurfaceControl;)V
+    return-void''', locals=4)
 tm='com.android.launcher3.QuickstepTransitionManager'
 for what in ['Animations','Transitions']:
     for prefix in ['register','unregister']:no(tm,prefix+'Remote'+what+'()V')

@@ -29,6 +29,8 @@ The builder verifies the bundle and splits before processing them. It merges the
 
 App taps use two critically damped, zero-velocity springs with stiffness 300 for position and 363 for growth. A GNU23 generator samples both at 1 ms intervals. The launcher draws the icon in its own view hierarchy, requests a scale-up from its bounds and starts the app without waiting for the animation. Android owns the new window. The icon fade is tuned for that handoff and can look different across devices. Turning off system animator duration skips the local effect.
 
+When you swipe Home, the port gives Android the destination bounds of the app icon. The icon stays in its original cell even if the system interrupts the gesture or skips the completion callback. If the target is missing or has no layout yet, Android can use its default destination.
+
 Recents, system-wide navigation, proprietary cards, predictions, desktop integration and double-tap screen lock depend on OS services. Some vendor options can still appear even when the service is missing. No root, privileged installation or separate compositor is required. The original application remains third-party software running on your phone. Review its permissions before use.
 
 ## Optional companions
@@ -39,6 +41,8 @@ Recents, system-wide navigation, proprietary cards, predictions, desktop integra
 ## Verification
 
 Run `./tests/check.sh` with GCC, a JDK and Python. The host tests check spring interpolation and screen geometry at 30–144 Hz and rejection of a wrong bundle. No Android input is required for these tests.
+
+For the interrupted Home gesture check, use a disposable emulator with the port running and a YouTube shortcut visible on the current page. With the build tools on PATH and `ANDROID_JAR` set, run `./tests/return-home.sh emulator-5554 com.google.android.youtube` using your emulator serial. The temporary test activity simulates a system that never confirms the return animation. The test checks that the launcher reports a destination without handing off a separate icon surface.
 
 | Environment | Checks performed |
 | --- | --- |
