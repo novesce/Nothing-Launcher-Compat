@@ -156,8 +156,18 @@ edit('com.android.launcher3.widget.WidgetVisibilityTracker',
 # to the vendor force-render flag, and no changes to package verification.
 edit('ea.h',re.compile(r'(?ms)^\.method private final c\(\)I\n.*?^\.end method'), '')
 zero('ea.h','v(Landroid/content/Context;Z)Z')
+# Offer the optional file picker only after the launcher's wallpaper policy check.
+wallpaper_intent = '''    invoke-direct {p0, p1, p2}, Lnd/d;->h(Landroid/content/Context;F)Landroid/content/Intent;
+
+    move-result-object v3
+
+    if-eqz v3, :cond_14'''
+edit('nd.d', wallpaper_intent, wallpaper_intent + '''
+
+    invoke-static {p1, v3}, Llocal/port/motion/HomeSettings;->wallpapers(Landroid/content/Context;Landroid/content/Intent;)Z
+    move-result v0
+    if-nez v0, :cond_14''')
 # Route the workspace's Customization shortcut to the built-in settings.
-# Leave its nested Wallpaper & style row connected to the Android picker.
 method('nd.d','J(Landroid/view/View;)V','''invoke-virtual {p1}, Landroid/view/View;->getContext()Landroid/content/Context;
     move-result-object v0
     new-instance v1, Landroid/content/Intent;

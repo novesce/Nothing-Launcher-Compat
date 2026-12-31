@@ -2,6 +2,13 @@
 package local.port.dotwalls;
 
 import android.app.*;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
+import android.text.TextUtils;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -20,6 +27,10 @@ public final class Picker extends Activity {
     private ImageView image;
     private TextView name, count;
     private Button apply;
+    private static final String PICK_DOWNLOADS="local.port.dotwalls.PICK_DOWNLOADS";
+    private static final int PICK_IMAGE=1;
+    private Uri custom;
+    private Bitmap photo;
     private int selected, request;
 
     private int dp(int v) {return Math.round(v*getResources().getDisplayMetrics().density);}
@@ -79,6 +90,7 @@ public final class Picker extends Activity {
         base.addView(image,lp(-1,0,1));
         LinearLayout caption=row();
         name=title(21);name.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         count=title(16);count.setTextColor(0xffbdbdbd);
         caption.addView(name,lp(0,-2,1)); caption.addView(count,lp(-2,-2,0));
         base.addView(caption,lp(-1,dp(46),0));
@@ -94,37 +106,154 @@ public final class Picker extends Activity {
         fill.setMargins(dp(12),0,dp(12),0);
         controls.addView(apply,fill);controls.addView(next,lp(dp(54),dp(54),0));
         base.addView(controls,lp(-1,dp(60),0));
+        Button browse=button("Choose from Downloads",0xff303030,Color.WHITE);
+        browse.setOnClickListener(v->openDownloads());
+        LinearLayout.LayoutParams bottom=lp(-1,dp(50),0);
+        bottom.topMargin=dp(8);
+        base.addView(browse,bottom);
         setContentView(base);
-        show(state==null?0:state.getInt("selected"));
+        if (state!=null) {
+            custom=state.getParcelable("image");
+            show(state.getInt("selected"));
+            return;
+        }
+        Intent intent=getIntent();
+        String action=intent.getAction();
+        if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_ATTACH_DATA.equals(action)) {
+            Object stream=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            importImage(stream instanceof Uri ? (Uri)stream : intent.getData());
+        } else {
+            show(0);
+            if (PICK_DOWNLOADS.equals(action)) openDownloads();
+        }
     }
+
+    private void openDownloads() {
+        // DocumentsUI grants access to the selected file only, including on
+        // devices with scoped storage. The task owns the temporary URI grant.
+        Uri downloads=DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents","primary:Download");
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                .putExtra(DocumentsContract.EXTRA_INITIAL_URI,downloads);
+        try {
+            startActivityForResult(intent,PICK_IMAGE);
+        } catch (ActivityNotFoundException | SecurityException missing) {
+            try {
+                startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),PICK_IMAGE);
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
+                Toast.makeText(this,"Open My Files and share an image with Dot Wallpapers.",
+                        Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    @Override protected void onActivityResult(int code,int result,Intent data) {
+        super.onActivityResult(code,result,data);
+        if (code==PICK_IMAGE && result==RESULT_OK && data!=null) importImage(data.getData());
+    }
+
+    private void importImage(Uri uri) {
+        if (uri==null || !"content".equals(uri.getScheme())) {
+            Toast.makeText(this,"Choose an image from the file picker.",Toast.LENGTH_SHORT).show();
+            if (name.length()==0) show(0);
+            return;
+        }
+        custom=uri;
+        show(FILES.length);
+    }
+
+    private String displayName(Uri uri) {
+        try (Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},
+                null,null,null)) {
+            if (c!=null && c.moveToFirst() && c.getColumnCount()>0) {
+                String label=c.getString(0);
+                if (label!=null && !label.trim().isEmpty()) return label;
+            }
+        } catch (RuntimeException ignored) { /* A provider can omit metadata. */ }
+        return "My wallpaper";
+    }
+
+    private Bitmap decodePhoto(Uri uri,Rect screen) throws IOException {
+        // Decode orientation and crop once off the UI thread. The same pixels
+        // feed preview and setBitmap, even for a one-shot shared URI.
+        return ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),
+                (decoder,info,source)->{
+                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    int w=info.getSize().getWidth(), h=info.getSize().getHeight();
+                    float cover=Math.max((float)screen.width()/w,(float)screen.height()/h);
+                    float scale=Math.min(Math.min(1f,cover),4096f/Math.max(w,h));
+                    int width=Math.max(1,Math.round(w*scale)), height=Math.max(1,Math.round(h*scale));
+                    decoder.setTargetSize(width,height);
+                    double fit=Math.min((double)width/screen.width(),(double)height/screen.height());
+                    int cw=Math.max(1,(int)Math.round(screen.width()*fit));
+                    int ch=Math.max(1,(int)Math.round(screen.height()*fit));
+                    int x=(width-cw)/2, y=(height-ch)/2;
+                    decoder.setCrop(new Rect(x,y,x+cw,y+ch));
+                });
+    }
+
     private void show(int index) {
         final int token=++request;
-        selected=Math.floorMod(index,FILES.length);
-        int file=FILES[selected];
-        name.setText(NAMES[selected]);count.setText((selected+1)+" / "+FILES.length);
-        image.setContentDescription(NAMES[selected]); image.setImageDrawable(null);
+        int total=FILES.length+(custom!=null?1:0);
+        final int position=selected=Math.floorMod(index,total);
+        final Uri uri=position==FILES.length?custom:null;
+        final Rect screen=getWindowManager().getMaximumWindowMetrics().getBounds();
+        name.setText(uri==null?NAMES[position]:"Loading image…");
+        count.setText((position+1)+" / "+total);
+        image.setContentDescription(name.getText());
+        image.setImageDrawable(null);
+        photo=null;
         apply.setEnabled(false);
-        if(pending!=null)pending.cancel(false);
+        if(pending!=null) pending.cancel(false);
         pending=worker.submit(()->{
-            BitmapFactory.Options o=new BitmapFactory.Options();
-            o.inScaled=false; o.inSampleSize=2;
-            Bitmap b=BitmapFactory.decodeResource(getResources(),file,o);
+            Bitmap decoded;
+            String title;
+            try {
+                if (uri!=null) {
+                    decoded=decodePhoto(uri,screen);
+                    title=displayName(uri);
+                } else {
+                    BitmapFactory.Options o=new BitmapFactory.Options();
+                    o.inScaled=false; o.inSampleSize=2;
+                    decoded=BitmapFactory.decodeResource(getResources(),FILES[position],o);
+                    title=NAMES[position];
+                }
+                if (decoded==null) throw new IOException("No image");
+            } catch (IOException | RuntimeException failure) {
+                runOnUiThread(()->{
+                    if (token!=request || isDestroyed()) return;
+                    Toast.makeText(this,"Couldn’t open this image. Choose another file.",
+                            Toast.LENGTH_LONG).show();
+                    if (uri!=null) { custom=null; show(0); }
+                });
+                return;
+            }
             runOnUiThread(()->{
-                if(token!=request||isDestroyed())return;
-                image.setImageBitmap(b);apply.setEnabled(b!=null);
+                if (token!=request || isDestroyed()) return;
+                if (uri!=null) photo=decoded;
+                name.setText(title);
+                image.setContentDescription(title);
+                image.setImageBitmap(decoded);
+                apply.setEnabled(true);
             });
         });
     }
+
     private void choose() {
         int index=selected;
-        new AlertDialog.Builder(this).setTitle("Apply "+NAMES[index]+" to")
+        Bitmap chosen=photo;
+        if (index==FILES.length && chosen==null) return;
+        new AlertDialog.Builder(this).setTitle("Set wallpaper on")
             .setItems(new String[]{"Home screen","Lock screen","Both screens"},(dialog,pos)->{
                 int flags=pos==0 ? WallpaperManager.FLAG_SYSTEM : pos==1 ? WallpaperManager.FLAG_LOCK :
                     WallpaperManager.FLAG_SYSTEM|WallpaperManager.FLAG_LOCK;
-                set(index,flags);
+                set(index,chosen,flags);
             }).setNegativeButton("Cancel",null).show();
     }
-    private void set(int index,int flags) {
+
+    private void set(int index,Bitmap chosen,int flags) {
         WallpaperManager wm=getSystemService(WallpaperManager.class);
         if(!wm.isWallpaperSupported()||!wm.isSetWallpaperAllowed()){
             Toast.makeText(this,"Wallpaper changes are unavailable on this device",Toast.LENGTH_LONG).show();return;
@@ -133,9 +262,16 @@ public final class Picker extends Activity {
         apply.setText("Applying…");
         worker.execute(()->{
             String result;
-            try(InputStream source=getResources().openRawResource(FILES[index])){
-                int id=wm.setStream(source,null,false,flags);
-                result=id>0?NAMES[index]+" applied":"Wallpaper change declined";
+            try {
+                int id;
+                if (chosen!=null) {
+                    id=wm.setBitmap(chosen,null,false,flags);
+                } else {
+                    try(InputStream source=getResources().openRawResource(FILES[index])){
+                        id=wm.setStream(source,null,false,flags);
+                    }
+                }
+                result=id>0?"Wallpaper applied":"Wallpaper change declined";
             }catch(IOException | RuntimeException ex){
                 result="Could not set wallpaper. Try the system picker.";
             }finally{APPLYING.set(false);}
@@ -146,6 +282,10 @@ public final class Picker extends Activity {
             });
         });
     }
-    @Override protected void onSaveInstanceState(Bundle b) {super.onSaveInstanceState(b);b.putInt("selected",selected);}
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        b.putInt("selected",selected);
+        b.putParcelable("image",custom);
+    }
     @Override protected void onDestroy() {++request; worker.shutdown();super.onDestroy();}
 }
