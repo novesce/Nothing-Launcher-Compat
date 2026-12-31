@@ -497,6 +497,36 @@ method(holder,'<init>(Landroid/content/Context;)V','''const/16 v0, 0x400
     invoke-direct {p0, p1, v0}, Lcom/android/launcher3/widget/LauncherWidgetHolder;-><init>(Landroid/content/Context;I)V
     return-void''')
 edit(holder,re.compile(r'(?ms)^\.method (?:protected|public) (?:addOnUpdateListener|clearViews|clearWidgetViews|createViewInternal|deleteAppWidgetId|onScrollableChanged|recycleExistingView|shouldListen|stopListening|updateDeferredView)\(.*?^\.end method'),'',10)
+# A Home recreation can attach an already-inflated widget before the new
+# host starts listening. The regular holder may substitute a deferred view
+# (or later a live view). Only the old view received prepareAppWidget during
+# inflation. Prepare its replacement before Workspace needs the item tag,
+# focus listener and display span. v6 is the current binding pair's ItemInfo.
+attach = '''    invoke-virtual {v4, v5}, Lcom/android/launcher3/widget/LauncherWidgetHolder;->attachViewToHostAndGetAttachedView(Lcom/android/launcher3/widget/LauncherAppWidgetHostView;)Landroid/appwidget/AppWidgetHostView;
+
+    move-result-object v4'''
+edit('com.android.launcher3.Launcher', attach, attach + '''
+
+    if-eq v4, v5, :port_widget_ready
+    instance-of v5, v6, Lcom/android/launcher3/model/data/LauncherAppWidgetInfo;
+    if-eqz v5, :port_widget_ready
+    invoke-virtual {p0}, Lcom/android/launcher3/Launcher;->getItemInflater()Lcom/android/launcher3/util/ItemInflater;
+    move-result-object v5
+    move-object v8, v6
+    check-cast v8, Lcom/android/launcher3/model/data/LauncherAppWidgetInfo;
+    invoke-virtual {v5, v4, v8}, Lcom/android/launcher3/util/ItemInflater;->prepareAppWidget(Landroid/appwidget/AppWidgetHostView;Lcom/android/launcher3/model/data/LauncherAppWidgetInfo;)V
+    :port_widget_ready''')
+# The standard host can replay pending provider changes directly inside
+# startListening(), including replacing an attached RemoteViews hierarchy.
+# Keep both transitions ordered on the UI thread. Only the holder lifecycle
+# moves here, not background inflation, provider queries or model loading.
+for transition in ('startListening','stopListening'):
+    edit('com.android.launcher3.widget.LauncherWidgetHolder',
+         re.compile(r'(?m)^(\.method public '+transition+r'\(\)V\s+\.registers \d+\s+)'
+                    r'invoke-static \{\}, Lcom/android/launcher3/widget/ListenableAppWidgetHost;'
+                    r'->getWidgetHolderExecutor\(\)Lcom/android/launcher3/util/LooperExecutor;'
+                    r'\s+move-result-object (v\d+)$'),
+         r'\1sget-object \2, Lcom/android/launcher3/util/Executors;->MAIN_EXECUTOR:Lcom/android/launcher3/util/LooperExecutor;')
 from_nt('makeDefaultActivityOptions(I)Lcom/android/launcher3/util/ActivityOptionsWrapper;','p0,p1')
 # Let RemoteViews use the platform's normal click and pending-intent flow.
 edit(qs,re.compile(r'(?ms)^    new-instance v2, Lcom/android/launcher3/uioverrides/QuickstepInteractionHandler;.*?->setOnViewCreationCallback\(Ljava/util/function/Consumer;\)V'),'')

@@ -44,6 +44,10 @@ Run `./tests/check.sh` with GCC, a JDK and Python. The host tests check spring i
 
 For the interrupted Home gesture check, use a disposable emulator with the port running and a YouTube shortcut visible on the current page. With the build tools on PATH and `ANDROID_JAR` set, run `./tests/return-home.sh emulator-5554 com.google.android.youtube` using your emulator serial. The temporary test activity simulates a system that never confirms the return animation. The test checks that the launcher reports a destination without handing off a separate icon surface.
 
+For the Home rebuild check, use an unlocked disposable emulator with the port selected as Home, two or more populated pages and a Dot Widget. Run `./tests/home-recreate.py emulator-5554`. It switches the emulator’s Noto Serif/Source font overlay in both directions while Home is asleep, then repeats with activity recreation. It compares the saved positions and measured views after each change and restores the original overlay state on exit.
+
+To check for disappearing widgets after an update, open Home on the same disposable emulator. Run `./tests/widget-resume.sh emulator-5554 /path/to/Dot-Widgets.apk` with Android Build Tools on PATH. The test updates Dot Widgets in place while the display is off, wakes the emulator and checks that each widget still has measured content and the same binding. Use an APK signed with the installed widget app’s key.
+
 | Environment | Checks performed |
 | --- | --- |
 | Android 15 emulator, ARM64 translation | Drawer search, Back key and both edge gestures, widget picker, clock placement, cold restart with the clock saved and app launches |
