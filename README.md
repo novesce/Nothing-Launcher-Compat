@@ -36,7 +36,7 @@ Recents, system-wide navigation, proprietary cards, predictions, desktop integra
 ## Optional companions
 
 - [Dot Widgets](widgets/README.md) builds 21 Android widgets from source, including clocks, weather, photos, battery and media. It generates its own artwork and dot font. Weather starts without a city.
-- [Dot Wallpapers](wallpapers/README.md) builds a static wallpaper picker from your local wallpaper APK. It can also open images from Downloads or the share menu, with separate Home and Lock choices.
+- [Dot Wallpapers](wallpapers/README.md) builds an offline picker with an optional phone catalog, 20 colors, a local generative studio, Atmosphere, Glass, Depth and live motion. It supports Downloads, shared images and separate Home and Lock choices.
 
 ## Verification
 
