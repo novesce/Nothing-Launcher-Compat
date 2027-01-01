@@ -1,0 +1,6 @@
+<?xml version="1.0" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/tile"/>
+    <item android:drawable="@drawable/trail_10"/>
+</layer-list>

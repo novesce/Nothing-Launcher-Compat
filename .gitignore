@@ -42,3 +42,10 @@ password
 keystore.properties
 .env
 .env.*
+
+# Only generate the Dot Lock font atlas, clock data and walking frames locally.
+*.otf
+*.ttf
+dotlock/res/raw/
+dotlock/res/drawable/trail_*.xml
+ic_human_walking_*.xml

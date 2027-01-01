@@ -36,11 +36,12 @@ Recents, system-wide navigation, proprietary cards, predictions, desktop integra
 ## Optional companions
 
 - [Dot Widgets](widgets/README.md) builds 21 Android widgets from source, including clocks, weather, photos, battery and media. It generates its own artwork and dot font. Weather starts without a city.
+- [Dot Lock](dotlock/README.md) builds a dotted clock and a step panel with four settings shortcuts for Android 17+. The offline builder extracts the Ndot 55 font and walking artwork from your own Nothing Widgets 3.5.4 APK or APKM.
 - [Dot Wallpapers](wallpapers/README.md) builds an offline picker with an optional phone catalog, 20 colors, a local generative studio, Atmosphere, Glass, Depth and live motion. It supports Downloads, shared images and separate Home and Lock choices.
 
 ## Verification
 
-Run `./tests/check.sh` with GCC, a JDK and Python. The host tests check spring interpolation and screen geometry at 30–144 Hz and rejection of a wrong bundle. No Android input is required for these tests.
+Run `./tests/check.sh` with GCC, a JDK and Python. The host tests cover spring interpolation and screen geometry at 30–144 Hz. They also verify that the launcher and Dot Lock builders reject invalid packages. No Android input is required for these tests.
 
 For the interrupted Home gesture check, use a disposable emulator with the port running and a YouTube shortcut visible on the current page. With the build tools on PATH and `ANDROID_JAR` set, run `./tests/return-home.sh emulator-5554 com.google.android.youtube` using your emulator serial. The temporary test activity simulates a system that never confirms the return animation. The test checks that the launcher reports a destination without handing off a separate icon surface.
 

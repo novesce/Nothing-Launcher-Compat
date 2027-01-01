@@ -10,7 +10,7 @@ javac --release 11 -proc:none -d "$tmp" "$tmp/Springs.java" tools/motion/LaunchF
 java -cp "$tmp" local.port.motion.TestMotion
 python3 - <<'PY'
 from pathlib import Path
-for family in ['tools', 'widgets']:
+for family in ['tools', 'widgets', 'tests']:
     for path in Path(family).rglob('*.py'):
         compile(path.read_bytes(), str(path), 'exec')
 PY
@@ -21,3 +21,4 @@ if ./build.sh --check "$tmp/wrong.apkm" >"$tmp/log" 2>&1; then
 fi
 grep -q 'APKM: SHA-256 mismatch' "$tmp/log"
 echo "Rejected invalid input before unpacking."
+python3 -IB tests/dotlock_input.py

@@ -1,0 +1,5 @@
+<?xml version="1.0" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <TextClock android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textColor="#FFFFFF" android:textSize="48dp" android:format12Hour="h:mm" android:format24Hour="HH:mm"/>
+</FrameLayout>
