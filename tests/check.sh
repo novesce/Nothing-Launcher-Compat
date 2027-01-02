@@ -22,3 +22,4 @@ fi
 grep -q 'APKM: SHA-256 mismatch' "$tmp/log"
 echo "Rejected invalid input before unpacking."
 python3 -IB tests/dotlock_input.py
+python3 -IB tests/widget_clocks.py

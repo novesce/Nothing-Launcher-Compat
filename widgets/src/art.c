@@ -65,7 +65,7 @@ static void clocks(void) {
     begin("disc", 172);
     dot(paper, 50, 50, 50);
     for (int a = 0; a < 360; a += 30)
-        dot(a ? muted : accent, 50 + 44 * sin(a * rad), 50 - 44 * cos(a * rad),
+        dot(muted, 50 + 44 * sin(a * rad), 50 - 44 * cos(a * rad),
             a % 90 ? 1.1 : 2.3);
     end();
     // Android rotates each hand around the drawable's center.
@@ -74,7 +74,11 @@ static void clocks(void) {
     end();
     begin("minute", 172);
     ray(muted, 4, 50, 50, 0, -5, 36);
-    dot(accent, 50, 50, 3);
+    end();
+    // The platform rotates this layer clockwise from twelve. Keep the dot
+    // between the minute hand and tick marks so it stays visible at every angle.
+    begin("second", 172);
+    dot(accent, 50, 10, 2.25);
     end();
 
     begin("icon", 72);

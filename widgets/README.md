@@ -70,7 +70,13 @@ apksigner verify --verbose "$signed"
 ## Use and limitations
 
 - **Clocks and dates** follow the host's time format and update through
-  Android clock views. World clock starts at UTC. Tap it to choose from the
+  Android’s standard `TextClock` and `AnalogClock` views. Android fits each
+  row to the space the host actually gives it, including during resizing.
+  The red dot on both analog faces is the system clock’s seconds hand.
+  Android controls its refresh rate. No app timers or wakeup alarms are used.
+  Calendar labels and the World Clock city have separate rows. Time
+  updates and text fitting work without a vendor service or a specific
+  launcher font. World clock starts at UTC. Tap it to choose from the
   included time zones. Tap Countdown to set a date. Alarm and calendar
   shortcuts depend on available handlers.
 - **Weather** starts with **Set city**. There is no default city, device

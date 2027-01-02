@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+from clock_views import clock, date_rows, world_rows
+
 ANDROID = "http://schemas.android.com/apk/res/android"
 ET.register_namespace("android", ANDROID)
 PACKAGE = "local.port.dotwidgets"
@@ -69,26 +71,18 @@ def palette():
                                          shape="oval"))
 
 
-def clock(fmt12, fmt24, size, color=INK, gravity="center", **attrs):
-    return view("TextClock", h="0dp", layout_weight=1, gravity=gravity,
-                includeFontPadding="false", maxLines=1, fontFamily="@font/dots",
-                format12Hour=fmt12, format24Hour=fmt24, textColor=color,
-                textSize=f"{size}dp", autoSizeTextType="uniform", autoSizeMinTextSize="10dp",
-                autoSizeMaxTextSize=f"{size}dp", autoSizeStepGranularity="1dp", **attrs)
-
-
 def clocks():
     write("res/layout/dial.xml", view("AnalogClock", id="@+id/panel", dial="@drawable/disc",
-                                      hand_hour="@drawable/hour", hand_minute="@drawable/minute"))
+                                      hand_hour="@drawable/hour", hand_minute="@drawable/minute",
+                                      hand_second="@drawable/second"))
     layout("digits", clock("hh", "HH", 65), clock("mm", "mm", 65), pad=9)
-    layout("date", clock("EEE", "EEE", 27, ACCENT), clock("dd", "dd", 56),
-           clock("MMM", "MMM", 27), pad=9)
-    layout("wide", clock("h:mm a", "HH:mm", 40), pad=8)
+    layout("date", *date_rows(), pad=7)
+    layout("wide", clock("hh:mm a", "HH:mm", 40), pad=8)
     layout("pill", clock("hh:mm", "HH:mm", 32), pad=7, bg="pill")
     start = "start|center_vertical"
     layout("look", clock("EEE", "EEE", 42, ACCENT, start),
-           clock("d MMM", "d MMM", 31, INK, start), pad=15)
-    layout("today", clock("EEE, d MMM", "EEE, d MMM", 27), pad=6, bg="pill")
+           clock("d MMM", "d MMM", 31, INK, start), pad=10)
+    layout("today", clock("EEE, d MMM", "EEE, d MMM", 27), pad=8, bg="pill")
     layout("countdown", label("Countdown", 13, id="@+id/event"),
            label("…", 48, MATCH, "0dp", layout_weight=1, gravity="center", id="@+id/number",
                  autoSizeTextType="uniform", autoSizeMinTextSize="12dp", autoSizeMaxTextSize="64dp"),
@@ -108,8 +102,7 @@ def clocks():
     for i, zone in enumerate(zones):
         name = zone.split("/")[-1].replace("_", " ")
         resource = "world" if i == 0 else f"zone_{i}"
-        layout(resource, clock("h:mm a", "HH:mm", 30, timeZone=zone),
-               label(name, 12, textAllCaps="true"), pad=6)
+        layout(resource, *world_rows(zone, name), pad=6)
         names.append(json.dumps(name))
         layouts.append("R.layout." + resource)
     Path("Zones.java").write_text(
@@ -185,7 +178,7 @@ CARDS = [
 
 
 def manifest():
-    root = element("manifest", versionCode=5, versionName="2.3")
+    root = element("manifest", versionCode=6, versionName="2.4")
     root.set("package", PACKAGE)
     root.append(element("uses-sdk", minSdkVersion=31, targetSdkVersion=35))
     root.append(element("uses-permission", name="android.permission.INTERNET"))
