@@ -84,17 +84,20 @@ apksigner verify --verbose "$signed"
   name to Open-Meteo. Selecting a result enables forecasts for that city's
   coordinates. All strips share one choice and show Celsius. Tap the city to
   refresh, change it or clear the choice and cached weather. Removing the
-  last strip also clears them. The rest of a configured strip opens Nothing
-  Weather if available, otherwise it opens settings.
+  last strip also clears them. A tap elsewhere on the strip opens the
+  weather app registered with Android. If none is registered, it tries
+  Nothing Weather and then the widget’s city settings.
 - **Battery and weather** request updates every 30 and 60 minutes respectively.
   Android may delay updates. Tap Battery for a fresh reading. Weather can
   show cached readings during outages. Weather data comes from
   [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
   and city results use [GeoNames](https://www.geonames.org/).
-- **Photo and Panorama** use the system document picker. Each keeps a
-  thumbnail in app-private storage until replaced or the widget is removed.
-- **Compass and breathing** open interactive screens. Compass needs a
-  rotation vector sensor. The home screen shows a static preview. Sensor
+- **Photo and Panorama** open the Android document picker, with the system
+  photo and content pickers as fallbacks. Each widget keeps a thumbnail in
+  app-private storage until replaced or the widget is removed.
+- **Compass and breathing** open interactive screens. Compass tries Android’s
+  rotation vector, then the geomagnetic rotation vector, then an accelerometer
+  and magnetometer together. The Home screen shows a static preview. Sensor
   listening and breathing animations stop when the screen is paused.
 - **Media** sends playback buttons to Android's active player. Playback
   behavior depends on that player. The widget does not read notifications

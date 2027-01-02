@@ -79,6 +79,7 @@ public abstract class Widget extends AppWidgetProvider {
                     && key != KeyEvent.KEYCODE_MEDIA_PREVIOUS)
                 return;
             AudioManager audio = c.getSystemService(AudioManager.class);
+            if (audio == null) return;
             audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
             audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
             return;
@@ -110,13 +111,13 @@ public abstract class Widget extends AppWidgetProvider {
         int value = state == null ? -1 : state.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = state == null ? 0 : state.getIntExtra(BatteryManager.EXTRA_SCALE, 0);
         int p = value >= 0 && scale > 0 ? Math.round(value * 100f / scale)
-                                        : bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                                        : bm == null ? -1 : bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
         boolean valid = p >= 0 && p <= 100;
         String caption = valid ? p + "%" : "—";
         v.setProgressBar(R.id.level, 100, valid ? p : 0, false);
         v.setTextViewText(R.id.percent, caption);
         v.setContentDescription(R.id.panel,
-                "Battery " + caption + (bm.isCharging() ? ", charging" : "") + ". Tap to refresh");
+                "Battery " + caption + (bm != null && bm.isCharging() ? ", charging" : "") + ". Tap to refresh");
         v.setOnClickPendingIntent(R.id.panel, action(c, 0));
     }
 
@@ -172,7 +173,10 @@ public abstract class Widget extends AppWidgetProvider {
                     if (b != null)
                         v.setImageViewBitmap(R.id.photo, b);
                 }
-                target = new Intent(c, Detail.class).putExtra(ID, id);
+                // NEW_TASK alone can bring back a different widget's detail screen.
+                // Recreate this standard-mode activity with the tapped instance's ID.
+                target = new Intent(c, Detail.class).putExtra(ID, id)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
             }
             if (target != null && target.resolveActivity(c.getPackageManager()) != null)
                 v.setOnClickPendingIntent(R.id.panel,

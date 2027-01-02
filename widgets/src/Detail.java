@@ -5,18 +5,12 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.appwidget.AppWidgetManager;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.ImageDecoder;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.util.AtomicFile;
 import android.view.Gravity;
-import android.view.Surface;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -33,17 +27,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Private widget interactions. No sensor listener, timer or service on Home. */
-public final class Detail extends Activity implements SensorEventListener {
+public final class Detail extends Activity {
     private int id;
-    private SensorManager sensors;
-    private Sensor sensor;
-    private final float[] matrix = new float[9], rotation = new float[9], orientation = new float[3];
+    private Compass compass;
     private ImageView motif;
     private TextView caption;
     private int[] seconds;
     private String[] phases;
     private int phase;
-    private int lastHeading = -1;
     private final Runnable advance = this::step;
     private static final ExecutorService images = Executors.newSingleThreadExecutor();
 
@@ -80,24 +71,12 @@ public final class Detail extends Activity implements SensorEventListener {
                 break;
             case "Photo":
             case "Panorama":
-                if (state == null) {
-                    Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                                          .addCategory(Intent.CATEGORY_OPENABLE)
-                                          .setType("image/*");
-                    try {
-                        startActivityForResult(pick, 1);
-                    } catch (ActivityNotFoundException ex) {
-                        Toast.makeText(this, "No document picker available", Toast.LENGTH_SHORT).show();
-                        finish();
-                    }
-                }
+                if (state == null) WidgetActions.pickImage(this);
                 break;
             case "Compass":
             case "Pocket":
                 panel("Compass", R.drawable.scale_ticks, true);
-                sensors = getSystemService(SensorManager.class);
-                sensor = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
-                caption.setText(sensor == null ? "No compass sensor" : "Hold flat");
+                compass = new Compass(motif, caption);
                 break;
             case "Focus":
             case "Relax":
@@ -234,8 +213,7 @@ public final class Detail extends Activity implements SensorEventListener {
     @Override
     protected void onResume() {
         super.onResume();
-        if (sensor != null)
-            sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI);
+        if (compass != null) compass.start();
         if (phases != null) {
             phase = 0;
             motif.setScaleX(.48f);
@@ -246,42 +224,11 @@ public final class Detail extends Activity implements SensorEventListener {
 
     @Override
     protected void onPause() {
-        if (sensors != null)
-            sensors.unregisterListener(this);
+        if (compass != null) compass.stop();
         if (motif != null) {
             motif.animate().cancel();
             motif.removeCallbacks(advance);
         }
         super.onPause();
-    }
-
-    @Override
-    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-    @Override
-    public void onSensorChanged(SensorEvent e) {
-        SensorManager.getRotationMatrixFromVector(matrix, e.values);
-        int x = SensorManager.AXIS_X, y = SensorManager.AXIS_Y;
-        switch (getDisplay().getRotation()) {
-            case Surface.ROTATION_90:
-                x = SensorManager.AXIS_Y;
-                y = SensorManager.AXIS_MINUS_X;
-                break;
-            case Surface.ROTATION_180:
-                x = SensorManager.AXIS_MINUS_X;
-                y = SensorManager.AXIS_MINUS_Y;
-                break;
-            case Surface.ROTATION_270:
-                x = SensorManager.AXIS_MINUS_Y;
-                y = SensorManager.AXIS_X;
-                break;
-        }
-        SensorManager.remapCoordinateSystem(matrix, x, y, rotation);
-        SensorManager.getOrientation(rotation, orientation);
-        int deg = ((int) Math.round(Math.toDegrees(orientation[0])) + 360) % 360;
-        if (lastHeading != deg) {
-            motif.setRotation(-deg);
-            caption.setText(deg + "°");
-            lastHeading = deg;
-        }
     }
 }

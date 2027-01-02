@@ -178,12 +178,14 @@ CARDS = [
 
 
 def manifest():
-    root = element("manifest", versionCode=6, versionName="2.4")
+    root = element("manifest", versionCode=7, versionName="2.5")
     root.set("package", PACKAGE)
     root.append(element("uses-sdk", minSdkVersion=31, targetSdkVersion=35))
     root.append(element("uses-permission", name="android.permission.INTERNET"))
     root.append(element("queries",
                         element("package", name="com.nothing.weather"),
+                        element("intent", element("action", name="android.intent.action.MAIN"),
+                                element("category", name="android.intent.category.APP_WEATHER")),
                         element("intent", element("action", name="android.intent.action.SHOW_ALARMS")),
                         element("intent", element("action", name="android.intent.action.MAIN"),
                                 element("category", name="android.intent.category.APP_CALENDAR"))))

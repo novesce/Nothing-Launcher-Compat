@@ -1,11 +1,21 @@
 <?xml version="1.0" ?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.port.dotlock" android:versionCode="4" android:versionName="1.3">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.port.dotlock" android:versionCode="5" android:versionName="1.4">
     <uses-sdk android:minSdkVersion="37" android:targetSdkVersion="37"/>
     <uses-permission android:name="android.permission.health.READ_STEPS"/>
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"/>
     <queries>
         <package android:name="com.sec.android.app.shealth"/>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.APP_FITNESS"/>
+        </intent>
+        <intent><action android:name="android.settings.BLUETOOTH_SETTINGS"/></intent>
+        <intent><action android:name="android.settings.SOUND_SETTINGS"/></intent>
+        <intent><action android:name="android.settings.ZEN_MODE_PRIORITY_SETTINGS"/></intent>
+        <intent><action android:name="android.settings.TETHER_SETTINGS"/></intent>
+        <intent><action android:name="android.settings.WIRELESS_SETTINGS"/></intent>
+        <intent><action android:name="android.health.connect.action.HEALTH_HOME_SETTINGS"/></intent>
     </queries>
     <application android:label="Dot Lock" android:allowBackup="false" android:icon="@drawable/launcher" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".StepSettings" android:exported="true">
@@ -27,6 +37,8 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                 <action android:name="android.intent.action.DATE_CHANGED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/panel"/>

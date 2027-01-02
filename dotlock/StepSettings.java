@@ -6,6 +6,7 @@ import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
 import java.util.Locale;
@@ -91,25 +92,36 @@ public final class StepSettings extends Activity {
                 .setNegativeButton("Cancel", null)
                 .show();
         });
-        button("Open Samsung Health", v -> {
-            Intent i = getPackageManager().getLaunchIntentForPackage("com.sec.android.app.shealth");
-            if (i != null)
-                startActivity(i);
+        Intent fitness = Destinations.fitness(this);
+        String label = "Open fitness app";
+        if (Destinations.HEALTH_HOME.equals(fitness.getAction())) label = "Open Health Connect";
+        else if (Settings.ACTION_SETTINGS.equals(fitness.getAction())) label = "Open Settings";
+        else if (fitness.getSelector() == null) {
+            var info = getPackageManager().resolveActivity(fitness, 0);
+            if (info != null) label = "Open " + info.activityInfo.applicationInfo.loadLabel(getPackageManager());
+        }
+        button(label, v -> {
+            if (!open(Destinations.fitness(this))) openHealthConnect();
         });
         button("Health Connect permissions", v -> {
-            try {
-                startActivity(new Intent("android.health.connect.action.SHOW_HEALTH_PERMISSIONS")
-                        .putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName()));
-            } catch (ActivityNotFoundException | SecurityException ex) {
-                try {
-                    startActivity(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"));
-                } catch (ActivityNotFoundException | SecurityException e) {
-                    Toast.makeText(this, "Open Health Connect in Settings", Toast.LENGTH_LONG)
-                        .show();
-                }
-            }
+            if (!open(new Intent(Destinations.HEALTH_PERMISSIONS)
+                    .putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName()))) openHealthConnect();
         });
         button("Done", v -> finish());
+    }
+
+    private boolean open(Intent intent) {
+        try {
+            startActivity(intent);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            return false;
+        }
+    }
+
+    private void openHealthConnect() {
+        if (!open(new Intent(Destinations.HEALTH_HOME)))
+            Toast.makeText(this, "Open Health Connect in Settings", Toast.LENGTH_LONG).show();
     }
 
     @Override

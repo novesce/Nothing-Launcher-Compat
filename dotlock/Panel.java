@@ -34,6 +34,11 @@ public final class Panel extends AppWidgetProvider {
             return;
         }
         try {
+            HealthConnectManager health = c.getSystemService(HealthConnectManager.class);
+            if (health == null) {
+                result.accept(null, "Health Connect unavailable");
+                return;
+            }
             ZonedDateTime now = ZonedDateTime.now();
             TimeInstantRangeFilter range =
                 new TimeInstantRangeFilter.Builder()
@@ -44,8 +49,7 @@ public final class Panel extends AppWidgetProvider {
                 new AggregateRecordsRequest.Builder<Long>(range)
                     .addAggregationType(StepsRecord.STEPS_COUNT_TOTAL)
                     .build();
-            c.getSystemService(HealthConnectManager.class)
-                .aggregate(request, c.getMainExecutor(),
+            health.aggregate(request, c.getMainExecutor(),
                     new OutcomeReceiver<AggregateRecordsResponse<Long>, HealthConnectException>() {
                         public void onResult(AggregateRecordsResponse<Long> r) {
                             Long steps = r.get(StepsRecord.STEPS_COUNT_TOTAL);
@@ -75,10 +79,8 @@ public final class Panel extends AppWidgetProvider {
         }
     }
 
-    private static void link(Context c, RemoteViews v, int id, String action) {
-        Intent i = action == null ? new Intent(c, StepSettings.class)
-                                  : new Intent("android.settings." + action + "_SETTINGS")
-                                        .setPackage("com.android.settings");
+    private static void link(Context c, RemoteViews v, int id) {
+        Intent i = Destinations.shortcut(c, id);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         v.setOnClickPendingIntent(id,
             PendingIntent.getActivity(
@@ -87,11 +89,11 @@ public final class Panel extends AppWidgetProvider {
 
     static void render(Context c, Long steps) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.panel);
-        link(c, v, R.id.quiet, "ZEN_MODE");
-        link(c, v, R.id.net, "TETHER");
-        link(c, v, R.id.blue, "BLUETOOTH");
-        link(c, v, R.id.sound, "SOUND");
-        link(c, v, R.id.walk, null);
+        link(c, v, R.id.quiet);
+        link(c, v, R.id.net);
+        link(c, v, R.id.blue);
+        link(c, v, R.id.sound);
+        link(c, v, R.id.walk);
         int target = goal(c);
         int level = steps == null ? 17 : (int) (Math.min(target, Math.max(0L, steps)) * 16 / target);
         v.setImageViewResource(R.id.walk, TILES[level]);
@@ -104,9 +106,13 @@ public final class Panel extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context c, Intent i) {
-        if (Intent.ACTION_DATE_CHANGED.equals(i.getAction())
-            || Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction())) {
-            onUpdate(c, AppWidgetManager.getInstance(c), new int[0]);
+        String action = i.getAction();
+        if (Intent.ACTION_DATE_CHANGED.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action)
+                || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+            var manager = AppWidgetManager.getInstance(c);
+            int[] ids = manager.getAppWidgetIds(new ComponentName(c, Panel.class));
+            if (ids.length > 0) onUpdate(c, manager, ids);
             return;
         }
         super.onReceive(c, i);

@@ -1,6 +1,6 @@
 # Dot Lock
 
-Dot Lock 1.3 adds two resizable Android widgets. It works independently of the
+Dot Lock 1.4 adds two resizable Android widgets. It works independently of the
 launcher port. The APK requires Android 17 (API 37) or later. To place widgets
 on a lock screen, you also need a host that supports them, such as Samsung
 Good Lock with LockStar. Android keeps control of the lock screen and unlocking.
@@ -9,7 +9,13 @@ Good Lock with LockStar. Android keeps control of the lock screen and unlocking.
   The widget host selects the digits each minute without a repeating app alarm.
 - **Steps and controls** shows a walker progressing toward your daily step goal.
   The four circles open Do Not Disturb, mobile hotspot, Bluetooth and sound
-  settings. Availability depends on the phone’s Settings app.
+  settings. Android resolves the installed system Settings screens. If a
+  direct shortcut is unavailable, the widget opens the closest available
+  settings page.
+- **Open fitness app** uses Android’s fitness app category. If none is
+  registered, the button opens Samsung Health when installed, then falls
+  back to Health Connect or Settings. The button label follows its destination.
+  Steps always come from Android Health Connect.
 
 ## Build offline
 

@@ -209,11 +209,11 @@ public class Forecast extends AppWidgetProvider {
                 (configured ? "Change city, " + selected : "Set city") + ". Weather from Open-Meteo");
         var settings = PendingIntent.getActivity(c, 0, new Intent(c, WeatherCity.class), FLAGS);
         Intent launch = configured
-                ? c.getPackageManager().getLaunchIntentForPackage("com.nothing.weather")
+                ? WidgetActions.weather(c)
                 : null;
         v.setContentDescription(R.id.temp,
                 (temp.equals("—") ? "" : temp + " Celsius. ")
-                        + (launch == null ? "Weather settings" : "Open Nothing Weather"));
+                        + (launch == null ? "Weather settings" : "Open weather app"));
         v.setOnClickPendingIntent(
                 R.id.panel, launch == null ? settings : PendingIntent.getActivity(c, 1, launch, FLAGS));
         v.setOnClickPendingIntent(R.id.location, settings);
