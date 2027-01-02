@@ -51,12 +51,13 @@ public final class Detail extends Activity {
         kind = kind.substring(kind.lastIndexOf('$') + 1);
         switch (kind) {
             case "World":
-                new AlertDialog.Builder(this)
+                var cities = new AlertDialog.Builder(this)
                         .setTitle("World clock")
                         .setSingleChoiceItems(Zones.NAMES, Widget.prefs(this).getInt("city" + id, 0),
                                 (d, which) -> save("city", which))
                         .setOnCancelListener(d -> finish())
                         .show();
+                ColorSettings.tintDialog(this, cities, R.color.intelligence_panel_background_color);
                 break;
             case "Countdown":
                 LocalDate now = LocalDate.now();
@@ -68,6 +69,7 @@ public final class Detail extends Activity {
                         date.getYear(), date.getMonthValue() - 1, date.getDayOfMonth());
                 picker.setOnCancelListener(d -> finish());
                 picker.show();
+                ColorSettings.tintDialog(this, picker, R.color.widget_count_down_setting_dialog_bg_color_edm);
                 break;
             case "Photo":
             case "Panorama":
@@ -166,7 +168,8 @@ public final class Detail extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setBackgroundColor(getColor(R.color.paper));
+        root.setBackgroundColor(getColor(ColorSettings.dark(this)
+                ? R.color.intelligence_window_background_color : R.color.paper));
         root.setPadding(dp(20), dp(52), dp(20), dp(54));
         root.addView(title(name.toUpperCase(Locale.ROOT)));
         FrameLayout dial = new FrameLayout(this);
@@ -188,7 +191,8 @@ public final class Detail extends Activity {
         Button close = new Button(this);
         close.setText("Done");
         close.setTextColor(0xffffffff);
-        close.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffb90f1b));
+        close.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ColorSettings.dark(this)
+                ? getColor(R.color.intelligence_round_button_background_color) : 0xffb90f1b));
         close.setOnClickListener(v -> finish());
         root.addView(close, new LinearLayout.LayoutParams(dp(142), dp(60)));
         setContentView(root);

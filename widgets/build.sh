@@ -59,10 +59,11 @@ mkdir -p classes res/{drawable,layout,xml,font,values,values-night}
 ./art
 python3 "$src/dots.py"
 python3 "$src/make.py"
+python3 -IB "$src/../../tools/colors.py" --widgets ColorLayouts.java
 aapt2 compile --dir res -o resources.zip
 aapt2 link -I "$jar" --manifest AndroidManifest.xml --java . -o base.apk resources.zip
 javac --release 11 -encoding UTF-8 -proc:none -cp "$jar" -d classes \
-    local/port/dotwidgets/R.java Zones.java "$src"/*.java
+    local/port/dotwidgets/R.java Zones.java ColorLayouts.java "$src"/*.java
 d8 --min-api 31 --lib "$jar" --output . classes/local/port/dotwidgets/*.class
 python3 - <<'PY'
 import zipfile

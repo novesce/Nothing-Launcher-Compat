@@ -57,3 +57,5 @@ with ZipFile('merged.apk') as z,ZipFile('out/draft.apk','w',compression=ZIP_STOR
     if 'classes6.dex' in z.namelist():
         raise ValueError('Unexpected dex layout')
     out.writestr('classes6.dex',Path('out/motion/classes.dex').read_bytes())
+    for table in ('dynamic.arsc', 'extra.arsc'):
+        out.writestr('assets/' + table, Path('out', table).read_bytes())

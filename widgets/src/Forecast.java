@@ -148,8 +148,8 @@ public class Forecast extends AppWidgetProvider {
         });
     }
 
-    private static void draw(Context c, boolean failed) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.weather);
+    static void draw(Context c, boolean failed) {
+        RemoteViews v = ColorSettings.views(c, R.layout.weather);
         var s = prefs(c);
         String desc = failed ? "Offline" : "Updating…";
         int icon = R.drawable.ic_partly_sunny;

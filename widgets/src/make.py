@@ -56,15 +56,6 @@ def shape(color, radius):
 
 
 def palette():
-    for folder, colors in [
-        ("values", ["#F2F2F2", "#171719", "#DADADD", "#737379", "#C1212D"]),
-        ("values-night", ["#1B1B1D", "#F6F6F6", "#38383C", "#A1A1A8", "#FF726B"]),
-    ]:
-        root = ET.Element("resources")
-        for name, value in zip(("paper", "ink", "shade", "muted", "accent"), colors):
-            ET.SubElement(root, "color", name=name).text = value
-        write(f"res/{folder}/colors.xml", root)
-
     write("res/drawable/paper.xml", shape("@color/paper", "20dp"))
     write("res/drawable/pill.xml", shape("@color/paper", "999dp"))
     write("res/drawable/orb.xml", element("shape", element("solid", color="@color/paper"),
@@ -178,7 +169,7 @@ CARDS = [
 
 
 def manifest():
-    root = element("manifest", versionCode=7, versionName="2.5")
+    root = element("manifest", versionCode=8, versionName="2.6")
     root.set("package", PACKAGE)
     root.append(element("uses-sdk", minSdkVersion=31, targetSdkVersion=35))
     root.append(element("uses-permission", name="android.permission.INTERNET"))
@@ -192,6 +183,13 @@ def manifest():
     app = element("application", usesCleartextTraffic="false", allowBackup="false",
                   label="Dot Widgets", icon="@drawable/icon")
     root.append(app)
+    app.append(element("receiver", name=".ColorSettings$Sync", exported="true"))
+    app.append(element("activity",
+                       element("intent-filter",
+                               element("action", name="android.intent.action.APPLICATION_PREFERENCES"),
+                               element("category", name="android.intent.category.DEFAULT")),
+                       name=".ColorSettings", exported="true", excludeFromRecents="true",
+                       theme="@android:style/Theme.Translucent.NoTitleBar"))
     for name, theme in [(".WeatherCity", "Dialog.Alert"), (".Detail", "NoActionBar")]:
         app.append(element("activity", name=name, exported="false", excludeFromRecents="true",
                            theme="@android:style/Theme.Material." + theme))
@@ -204,7 +202,8 @@ def manifest():
             "appwidget-provider", minWidth=f"{70*w-30}dp", minHeight=f"{70*h-30}dp",
             targetCellWidth=w, targetCellHeight=h, initialLayout=content, previewLayout=content,
             resizeMode=resize, minResizeWidth="60dp", minResizeHeight="56dp",
-            widgetCategory="home_screen", updatePeriodMillis=interval))
+            widgetCategory="home_screen", updatePeriodMillis=interval,
+            configure=PACKAGE + ".ColorSettings", widgetFeatures="reconfigurable|configuration_optional"))
         actions = {
             "battery": ["BATTERY_LOW", "BATTERY_OKAY", "ACTION_POWER_CONNECTED", "ACTION_POWER_DISCONNECTED"],
             "countdown": ["DATE_CHANGED", "TIME_SET", "TIMEZONE_CHANGED"],

@@ -13,6 +13,20 @@ FontTools. `src/make.py` generates Android layouts, provider descriptors,
 time zone choices and the manifest. All generated resources stay in the
 local build directory. The build does not download or upload anything.
 
+## Dynamic Color
+
+**Standard** follows the system's light and dark modes. **Extra Dark** uses
+black card backgrounds and darker panels when Android is in dark mode.
+Choose the palette for all widgets from the host's widget configuration
+action where available, or from **Customization → Dynamic Color** in the
+updated launcher. Configuration is optional when adding a widget. Changing
+the palette keeps the same widget IDs and reuses cached weather data.
+
+The generator in [tools/colors.py](../tools/colors.py) creates day and night
+resources and matching RemoteViews layouts for both choices. Keep that file
+with the widget sources when building separately. The launcher and widgets
+can run independently. A change in the widget settings affects widgets only.
+
 ## Build locally
 
 Use Linux with Bash, coreutils, a writable and executable `/tmp`, and these tools

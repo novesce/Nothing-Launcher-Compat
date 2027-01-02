@@ -88,6 +88,8 @@ public final class WeatherCity extends Activity {
         box.addView(credit);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(box);
+        if (ColorSettings.dark(this))
+            box.setBackgroundColor(getColor(R.color.intelligence_panel_background_color));
         setContentView(scroll);
     }
 

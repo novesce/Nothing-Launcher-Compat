@@ -130,7 +130,7 @@ def platform_jar():
 def prepare_tools():
     # A relative PATH component would resolve inside the generated work tree.
     os.environ["PATH"] = os.pathsep.join(p for p in os.get_exec_path() if os.path.isabs(p))
-    for name in ("bash", "java", "javac", "keytool", "gcc", "rg", "d8", "zipalign", "apksigner"):
+    for name in ("bash", "java", "javac", "keytool", "gcc", "rg", "aapt2", "d8", "zipalign", "apksigner"):
         if not shutil.which(name):
             raise ValueError(f"Missing {name} on PATH (see BUILD.md)")
     os.environ["ANDROID_JAR"] = platform_jar()
@@ -180,6 +180,7 @@ def normalize(changed, portable):
     # in a stable order with the DOS epoch before alignment and signing.
     expected = {name: Path("out" if name in changed else "dex", name) for name in DEX}
     expected["classes6.dex"] = Path("out/motion/classes.dex")
+    tables = {"assets/" + name: Path("out", name) for name in ("dynamic.arsc", "extra.arsc")}
     with ZipFile("orig/split_config.arm64_v8a.apk") as arm:
         libs = {} if portable else {
             n: arm.read(n) for n in arm.namelist() if n.startswith("lib/")
@@ -191,6 +192,9 @@ def normalize(changed, portable):
             raise ValueError("Duplicate ZIP entries or unexpected DEX layout in draft APK")
         if {n for n in names if n.startswith("lib/")} != libs.keys():
             raise ValueError("Unexpected native libraries for the selected build")
+        if not tables.keys() <= set(names):
+            raise ValueError("Missing launcher color table")
+        expected.update(tables)
         for name in sorted(names):
             data = draft.read(name)
             if name in libs and data != libs[name]:

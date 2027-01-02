@@ -21,6 +21,16 @@ Open Nothing Launcher from your app drawer before choosing it as Home in Android
 - **Portable preview** — add `--portable` for a build without ARM64 libraries. Some features that require native code may be absent or fail. Prefer the ARM64 build on compatible phones.
 - **Icons** — long-press an empty area and open Customization → Icon Pack to choose monochrome or original icons. The selection is local to the launcher.
 
+## Dynamic Color
+
+Long-press an empty area on Home and open **Customization → Dynamic Color**. Choose **Standard** or **Extra Dark** and tap **Apply**. Both follow Android's light and dark modes. Extra Dark uses deeper neutral surfaces in dark mode, including a black settings background. It leaves the light palette unchanged.
+
+The port uses the 22 light and dark color roles from Nothing Dynamic Color 1.0 and the night tones from the Android 17 Extra Dark overlays. These are local to the launcher and [Dot Widgets](widgets/README.md). Android supplies the neutral tones, which can vary by device. No system overlays, elevated permissions or extra Nothing packages are required. This does not change the system theme or generate a new palette from your wallpaper.
+
+Apply also sends the selection to the updated Dot Widgets on the same profile. If you add or reinstall Dot Widgets later, tap **Apply** again to sync it.
+
+## Installation notes
+
 The package name is still `com.nothing.launcher`. Android requires the same signer for in-place updates. An official installation and this build cannot coexist under that name. Do not remove your system launcher. Back up your private signing key and password separately from the source repository.
 
 ## How it works

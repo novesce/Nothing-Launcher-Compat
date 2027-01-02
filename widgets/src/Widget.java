@@ -153,7 +153,7 @@ public abstract class Widget extends AppWidgetProvider {
             int layout = info.initialLayout;
             if (this instanceof World && city >= 0 && city < Zones.LAYOUTS.length)
                 layout = Zones.LAYOUTS[city];
-            RemoteViews v = new RemoteViews(c.getPackageName(), layout);
+            RemoteViews v = ColorSettings.views(c, layout);
             Intent target = null;
             if (this instanceof Battery)
                 battery(c, v);

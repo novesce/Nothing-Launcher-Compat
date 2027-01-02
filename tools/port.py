@@ -535,6 +535,43 @@ zero(qs,'isOnBackInvokedCallbackEnabled()Z')
 # No retry loops or binding waits without the vendor services.
 def prepend(cls,sig,code):
     edit(cls,re.compile(r'(?m)^(\.method [^\n]+ '+re.escape(sig)+r'\n    \.registers \d+\n)'),lambda m:m[1]+'\n    '+code+'\n')
+# Attach framework color tables before the launcher's own initialization.
+prepend('com.nothing.launcher.NTLauncherApplication', 'onCreate()V',
+        'invoke-static {p0}, Llocal/port/motion/DynamicColors;->install(Landroid/app/Application;)V')
+appearance = 'com/nothing/launcher/setting/wallpaper/CustomisationSettingsFragment'
+anchor = f'    iput p1, p0, L{appearance};->b:F'
+edit(appearance, anchor, anchor + '''
+    invoke-virtual {p0}, Landroidx/preference/PreferenceFragmentCompat;->getPreferenceScreen()Landroidx/preference/PreferenceScreen;
+    move-result-object p1
+    invoke-virtual {p1}, Landroidx/preference/Preference;->getContext()Landroid/content/Context;
+    move-result-object v0
+    new-instance p2, Landroidx/preference/Preference;
+    invoke-direct {p2, v0}, Landroidx/preference/Preference;-><init>(Landroid/content/Context;)V
+    const/4 v0, 0x0
+    invoke-virtual {p2, v0}, Landroidx/preference/Preference;->setIconSpaceReserved(Z)V
+    invoke-virtual {p2, v0}, Landroidx/preference/Preference;->setPersistent(Z)V
+    const-string v0, "port_colors"
+    invoke-virtual {p2, v0}, Landroidx/preference/Preference;->setKey(Ljava/lang/String;)V
+    const-string v0, "Dynamic Color"
+    invoke-virtual {p2, v0}, Landroidx/preference/Preference;->setTitle(Ljava/lang/CharSequence;)V
+    invoke-static {}, Llocal/port/motion/DynamicColors;->summary()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {p2, v0}, Landroidx/preference/Preference;->setSummary(Ljava/lang/CharSequence;)V
+    invoke-virtual {p1, p2}, Landroidx/preference/PreferenceGroup;->addPreference(Landroidx/preference/Preference;)Z''')
+prepend(appearance, 'onPreferenceTreeClick(Landroidx/preference/Preference;)Z',
+        '''invoke-virtual {p1}, Landroidx/preference/Preference;->getKey()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "port_colors"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :port_existing_pref
+    invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->requireActivity()Landroidx/fragment/app/FragmentActivity;
+    move-result-object v0
+    invoke-static {v0}, Llocal/port/motion/DynamicColors;->show(Landroid/app/Activity;)V
+    const/4 v0, 0x1
+    return v0
+    :port_existing_pref''')
+
 prepend('n7.j','z(Landroid/content/Context;Ln7/j$b;)V','''invoke-virtual {p1}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
     move-result-object v0
     invoke-static {}, Ln7/j;->h()Landroid/content/Intent;

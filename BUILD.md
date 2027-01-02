@@ -37,7 +37,7 @@ directory must allow execution of the small GNU23 motion generator.
   `-std=gnu23` support, and ripgrep (`rg`). The reference build used
   OpenJDK 27.0.1.1, GCC 16.2.1, ripgrep 16.0.0, Bash 5.3 and Python 3.14.
 * Install Android SDK Platform 35 and Build Tools 35.0.1 through the SDK
-  Manager. Put that Build Tools directory on `PATH` for `d8`, `zipalign`
+  Manager. Put that Build Tools directory on `PATH` for `aapt2`, `d8`, `zipalign`
   and `apksigner`. Use trusted, absolute tool paths.
 * Obtain the standalone APKEditor 1.4.9 JAR from REAndroid/APKEditor
   and the JADX 1.5.6 distribution from skylot/jadx. Use the latter's
@@ -59,7 +59,7 @@ export PATH="$ANDROID_HOME/build-tools/35.0.1:$PATH"
 export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 
 sha256sum "$APKEDITOR_JAR" "$JADX_JAR" "$ANDROID_JAR"
-command -v java javac keytool gcc rg d8 zipalign apksigner
+command -v java javac keytool gcc rg aapt2 d8 zipalign apksigner
 ```
 
 `ANDROID_JAR` accepts the absolute path to a compatible SDK platform JAR.
@@ -116,8 +116,10 @@ Each run uses a fresh private directory under ignored `build/`. For a
 read-only source tree, create `build/` with mode 0700 before making the
 sources read-only. The builder merges only verified splits, disassembles
 five DEX files, replaces the edited classes in their original DEX files,
-then adds the motion code as `classes6.dex`. It checks the repacked DEX and
-library contents, fixes ZIP entry order and timestamps, aligns for 16 KiB
+then adds motion and color controls as `classes6.dex`. The builder uses
+`aapt2` to match the two local color tables to the merged launcher's resource
+IDs and checks both tables before packaging. It verifies the repacked DEX,
+color tables and library contents, fixes ZIP entry order and timestamps, aligns for 16 KiB
 native library pages, signs and verifies. Only a verified APK replaces
 the previous output. Temporary files are removed on normal exit or error.
 
